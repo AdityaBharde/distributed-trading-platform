@@ -7,12 +7,6 @@ export const REFRESH_COOKIE = "qt_refresh";
 
 const GATEWAY_URL = process.env.GATEWAY_URL ?? "http://localhost:8090";
 const BFF_SHARED_SECRET = process.env.BFF_SHARED_SECRET ?? "";
-// The one address the BROWSER uses to reach the gateway directly: the live-price WebSocket
-const GATEWAY_WS_URL = process.env.GATEWAY_WS_URL ?? GATEWAY_URL.replace(/^http/, "ws");
-
-export function websocketUrl(path: string): string {
-  return `${GATEWAY_WS_URL}${path}`;
-}
 
 export type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
 

@@ -5,7 +5,7 @@ import com.trading.market_service.candle.CandleRepository;
 import com.trading.market_service.candle.CandleRepository.DailyRow;
 import com.trading.market_service.exception.ImportFailedException;
 import com.trading.market_service.exception.ImportInProgressException;
-import com.trading.market_service.feed.MarketHours;
+import com.trading.market_service.candle.MarketTime;
 import com.trading.market_service.instrument.InstrumentQueries;
 import com.trading.market_service.instrument.InstrumentRef;
 import org.slf4j.Logger;
@@ -90,7 +90,7 @@ public class BhavcopyImportService {
                             "SELECT trade_date FROM bhavcopy_days WHERE trade_date BETWEEN ? AND ?")
                     .params(from, to).query(LocalDate.class).list());
 
-            ZonedDateTime now = ZonedDateTime.now(MarketHours.IST);
+            ZonedDateTime now = ZonedDateTime.now(MarketTime.IST);
             LocalDate newest = now.toLocalTime().isBefore(PUBLISHED_AFTER)
                     ? now.toLocalDate().minusDays(1) : now.toLocalDate();
             int loaded = 0;

@@ -90,15 +90,6 @@ public class InstrumentQueries {
                 .list();
     }
 
-    public List<InstrumentRef> nifty500Refs() {
-        return jdbc.sql("""
-                        SELECT id, symbol, isin FROM instruments
-                        WHERE exchange = 'NSE' AND active AND nifty500 ORDER BY symbol
-                        """)
-                .query(InstrumentRef.class)
-                .list();
-    }
-
     /** The user's % and _ must match themselves, not act as LIKE wildcards. */
     private static String escapeLike(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

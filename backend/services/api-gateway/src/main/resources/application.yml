@@ -62,16 +62,6 @@ spring:
                     redis-rate-limiter.burstCapacity: 40    # bucket size
                     redis-rate-limiter.requestedTokens: 1   # cost of one request
 
-            # Live-price WebSocket (must stay above market-service). A browser cannot send a token here;
-            # market-service checks the one-time ticket in the URL.
-            - id: market-websocket
-              uri: ${services.market.url}
-              predicates:
-                - Path=/market/ws/**
-              filters:
-                - StripPrefix=1
-                - *userRateLimit
-
             - id: market-service
               uri: ${services.market.url}
               predicates:

@@ -2,7 +2,7 @@ package com.trading.market_service.controller;
 
 import com.trading.market_service.exception.BadRequestException;
 import com.trading.market_service.exception.ImportInProgressException;
-import com.trading.market_service.feed.MarketHours;
+import com.trading.market_service.candle.MarketTime;
 import com.trading.market_service.service.BhavcopyImportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +32,7 @@ public class HistoryAdminController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void load(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        LocalDate end = to != null ? to : LocalDate.now(MarketHours.IST);
+        LocalDate end = to != null ? to : LocalDate.now(MarketTime.IST);
         if (from.isAfter(end) || from.isBefore(end.minusYears(15))) {
             throw new BadRequestException("from must be before to, and at most 15 years back");
         }

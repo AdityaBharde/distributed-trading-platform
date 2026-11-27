@@ -4,33 +4,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PriceChart, type ChartType } from "@/components/price-chart";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  isIntraday,
-  TIMEFRAMES,
-  type CandleData,
-  type FeedStatus,
-  type Quote,
-  type Summary,
-  type Timeframe,
-} from "@/lib/market";
-import { subscribeQuotes } from "@/lib/market-socket";
+import { TIMEFRAMES, type CandleData, type Summary, type Timeframe } from "@/lib/market";
 import { errorMessage } from "@/lib/schemas";
 
 const CHART_TYPES: ChartType[] = ["candles", "line", "area"];
-const RELOAD_LIVE_MS = 60_000;
+const NO_BARS: CandleData["candles"] = []; // a stable reference, so the chart is not redrawn on every render
 
 const money = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function format(value: number | null | undefined): string {
   return value == null ? "-" : money.format(value);
-}
-
-function feedLabel(status: FeedStatus | null): string {
-  if (!status) return "Connecting to live prices...";
-  if (!status.configured) return "Live prices unavailable (no market data token)";
-  if (!status.connected) return "Market feed disconnected";
-  if (status.stale) return "Delayed: no recent data from the market";
-  return status.marketOpen ? "Live" : "Market closed";
 }
 
 export function StockWorkspace({ symbol }: { symbol: string }) {
@@ -40,8 +23,6 @@ export function StockWorkspace({ symbol }: { symbol: string }) {
   const [data, setData] = useState<CandleData | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [status, setStatus] = useState<FeedStatus | null>(null);
   const [reload, setReload] = useState(0);
 
   const getJson = useCallback(
@@ -79,37 +60,13 @@ export function StockWorkspace({ symbol }: { symbol: string }) {
     return () => controller.abort();
   }, [getJson, symbol, reload]);
 
-  useEffect(() => {
-    let wasConnected = false;
-    let dropped = false;
-    return subscribeQuotes(symbol, setQuote, (next) => {
-      setStatus(next);
-      // After a reconnect (for example a service restart) fetch what was missed
-      if (next && dropped) {
-        dropped = false;
-        setReload((n) => n + 1);
-      }
-      if (!next && wasConnected) dropped = true;
-      wasConnected = next !== null;
-    });
-  }, [symbol]);
-
-  // While trading, replace the locally extended intraday bar with the server's candles every minute
-  const live = isIntraday(timeframe) && status?.connected && status.marketOpen;
-  useEffect(() => {
-    if (!live) return;
-    const timer = setInterval(() => setReload((n) => n + 1), RELOAD_LIVE_MS);
-    return () => clearInterval(timer);
-  }, [live]);
-
-  const current = quote ?? summary?.quote ?? null;
-  const price = current?.price ?? summary?.lastClose ?? null;
-  const reference = current ? current.previousClose : (summary?.previousClose ?? null);
-  const change = price != null && reference ? price - reference : null;
+  const price = summary?.lastClose ?? null;
+  const previous = summary?.previousClose ?? null;
+  const change = price != null && previous ? price - previous : null;
   const shown = data?.timeframe === timeframe ? data : null; // never draw one timeframe's bars as another's
 
   const stats: [string, string][] = [
-    ["Day range", `${format(quote?.dayLow ?? summary?.dayLow)} - ${format(quote?.dayHigh ?? summary?.dayHigh)}`],
+    ["Day range", `${format(summary?.dayLow)} - ${format(summary?.dayHigh)}`],
     ["52-week range", `${format(summary?.week52Low)} - ${format(summary?.week52High)}`],
     [
       summary?.historyFrom ? `Range since ${summary.historyFrom}` : "Full range",
@@ -121,16 +78,15 @@ export function StockWorkspace({ symbol }: { symbol: string }) {
     <section className="flex flex-col gap-4" aria-label="Prices">
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-3xl font-semibold tabular-nums">{format(price)}</span>
-        {change != null && reference != null && (
+        {change != null && previous != null && (
           <span className={`text-sm tabular-nums ${change >= 0 ? "text-green-600" : "text-red-600"}`}>
             {change >= 0 ? "+" : ""}
-            {money.format(change)} ({((change / reference) * 100).toFixed(2)}%)
+            {money.format(change)} ({((change / previous) * 100).toFixed(2)}%)
           </span>
         )}
-        <span role="status" className="text-xs text-muted-foreground">
-          {feedLabel(status)}
-          {!current && summary?.lastDate && ` · last close ${summary.lastDate}`}
-        </span>
+        {summary?.lastDate && (
+          <span className="text-xs text-muted-foreground">End of day · last close {summary.lastDate}</span>
+        )}
       </div>
 
       <div className="flex flex-wrap justify-between gap-2">
@@ -177,7 +133,7 @@ export function StockWorkspace({ symbol }: { symbol: string }) {
       {shown?.notice && <p className="text-sm text-muted-foreground">{shown.notice}</p>}
       {!shown && !error && <p className="text-sm text-muted-foreground">Loading chart...</p>}
 
-      <PriceChart bars={shown?.candles ?? NO_BARS} timeframe={timeframe} type={type} quote={quote} />
+      <PriceChart bars={shown?.candles ?? NO_BARS} timeframe={timeframe} type={type} />
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
@@ -188,10 +144,8 @@ export function StockWorkspace({ symbol }: { symbol: string }) {
         ))}
       </dl>
       {shown?.adjusted && (
-        <p className="text-xs text-muted-foreground">Daily prices are adjusted for splits and bonuses.</p>
+        <p className="text-xs text-muted-foreground">Prices are adjusted for splits and bonuses.</p>
       )}
     </section>
   );
 }
-
-const NO_BARS: CandleData["candles"] = []; // a stable reference, so the chart is not redrawn on every render

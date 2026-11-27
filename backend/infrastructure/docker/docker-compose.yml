@@ -167,7 +167,7 @@ services:
       retries: 3
       start_period: 90s
 
-  # Market deployable: instruments, price history, live feed and the price WebSocket
+  # Market deployable: instruments and daily price history
   market-service:
     build: ../../services/market-service
     container_name: market-service
@@ -178,14 +178,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      kafka:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
-      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
-      - SPRING_DATA_REDIS_HOST=redis
-      - UPSTOX_ACCESS_TOKEN=${UPSTOX_ACCESS_TOKEN:-}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/marketdb
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
