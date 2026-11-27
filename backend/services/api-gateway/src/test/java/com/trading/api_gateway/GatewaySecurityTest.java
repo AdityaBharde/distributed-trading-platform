@@ -40,7 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * a stub downstream server, and tokens signed with a throwaway key. Only the key SOURCE is swapped
  * (a fixed public key instead of downloading the JWKS); every other check is the production code.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Nothing listens on port 1: a market-service running on this machine must not change the results
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "services.market.url=http://localhost:1")
 @Import({TestcontainersConfiguration.class, GatewaySecurityTest.TestJwtConfig.class})
 class GatewaySecurityTest {
 
@@ -162,6 +163,17 @@ class GatewaySecurityTest {
 
         client.post().uri("/market/admin/instruments/import").header(HttpHeaders.AUTHORIZATION, "Bearer " + user)
                 .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void onlyTheWebSocketPathOfMarketServiceIsOpenWithoutAToken() {
+        // The ticket is checked downstream (not running here), so anything but 401/403 means security let it pass
+        int status = client.get().uri("/market/ws/market?ticket=x").exchange()
+                .returnResult(String.class).getStatus().value();
+        assertThat(status).isNotIn(401, 403);
+
+        client.post().uri("/market/ws-ticket").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/market/candles?symbol=TCS").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

@@ -70,6 +70,35 @@ public class InstrumentQueries {
                 .optional();
     }
 
+    /** Internal id and ISIN, which the API response deliberately leaves out. */
+    public Optional<InstrumentRef> findRef(String symbol) {
+        return jdbc.sql("""
+                        SELECT id, symbol, isin FROM instruments
+                        WHERE exchange = 'NSE' AND symbol = :symbol
+                        ORDER BY active DESC, updated_at DESC
+                        LIMIT 1
+                        """)
+                .param("symbol", symbol.toUpperCase(Locale.ROOT))
+                .query(InstrumentRef.class)
+                .optional();
+    }
+
+    /** Ordered so that when two rows share a symbol, the active, newest one comes last and wins in a map. */
+    public List<InstrumentRef> allRefs() {
+        return jdbc.sql("SELECT id, symbol, isin FROM instruments WHERE exchange = 'NSE' ORDER BY active, updated_at")
+                .query(InstrumentRef.class)
+                .list();
+    }
+
+    public List<InstrumentRef> nifty500Refs() {
+        return jdbc.sql("""
+                        SELECT id, symbol, isin FROM instruments
+                        WHERE exchange = 'NSE' AND active AND nifty500 ORDER BY symbol
+                        """)
+                .query(InstrumentRef.class)
+                .list();
+    }
+
     /** The user's % and _ must match themselves, not act as LIKE wildcards. */
     private static String escapeLike(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

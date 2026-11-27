@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .pathMatchers("/admin/**", "/market/admin/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
                         .pathMatchers("/actuator/health/**", "/actuator/info", "/health", "/*/health").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/market/ws/**").permitAll()   // one-time ticket, checked by market-service
                         .anyExchange().authenticated())                         // includes /auth/logout-all
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt ->
                         jwt.jwtAuthenticationConverter(new ReactiveJwtAuthenticationConverterAdapter(authenticationConverter()))));

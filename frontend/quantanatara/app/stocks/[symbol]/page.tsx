@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/app-header";
+import { StockWorkspace } from "@/components/stock-workspace";
 import { buttonVariants } from "@/components/ui/button";
 import { errorMessage, type Instrument } from "@/lib/schemas";
 
@@ -72,7 +73,7 @@ function StockDetails({ symbol }: { symbol: string }) {
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">{stock.name}</h1>
         <p className="text-sm text-muted-foreground">
@@ -84,7 +85,9 @@ function StockDetails({ symbol }: { symbol: string }) {
         )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <StockWorkspace symbol={stock.symbol} />
+
+      <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-3">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-muted-foreground">{label}</dt>

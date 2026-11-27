@@ -170,6 +170,8 @@ npm install && npm run dev   # http://localhost:3000  (register, sign in, profil
 ```
 The browser only talks to the Next.js server, which keeps the tokens in httpOnly cookies and calls the gateway. The gateway listens on port 8090, so set `GATEWAY_URL=http://localhost:8090`. Press Ctrl+K to search stocks: `market-service` (needs Postgres and `DB_PASSWORD`) loads the NSE list on its first start. On a database volume created before F2, create it once with `docker exec postgres psql -U postgres -c "CREATE DATABASE marketdb;"`.
 
+`market-service` also needs **Kafka** and **Redis**. For live and intraday prices set `UPSTOX_ACCESS_TOKEN` (a read-only Upstox Analytics Token) before starting it; without it daily charts still work and live prices show as unavailable. Daily history (5 years of NSE bhavcopy) starts loading a minute after startup.
+
 **3. API Gateway entry point**
 ```
 http://localhost:8090

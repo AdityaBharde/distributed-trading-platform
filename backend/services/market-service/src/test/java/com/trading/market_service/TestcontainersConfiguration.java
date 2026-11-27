@@ -16,6 +16,8 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer<?> postgres() {
-        return new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"));
+        // The same image as docker-compose: the migrations need TimescaleDB
+        return new PostgreSQLContainer<>(DockerImageName.parse("timescale/timescaledb-ha:pg16")
+                .asCompatibleSubstituteFor("postgres"));
     }
 }
