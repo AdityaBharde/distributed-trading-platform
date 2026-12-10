@@ -157,6 +157,17 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void internalServiceEndpointsAreClosedEvenToAdmins() {
+        String admin = token(SIGNING_KEY, UUID.randomUUID().toString(), "ADMIN", "access", ISSUER, Instant.now().plusSeconds(600));
+
+        client.get().uri("/market/internal/instruments").header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+                .exchange().expectStatus().isForbidden();
+        // Without a token the answer is 401 instead of 403, but it is refused just the same
+        client.get().uri("/analytics/internal/x").header("X-Internal-Token", "guess")
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void marketAdminPathsNeedTheAdminRole() {
         String user = userToken(UUID.randomUUID().toString());
 

@@ -25,3 +25,48 @@ export type Summary = {
   historyLow: number | null;
   historyFrom: string | null;
 };
+
+// Indicator shapes, as analytics-service returns them. null = not enough history yet (warm-up), never 0.
+
+export type IndicatorPoint = {
+  time: number; // midnight UTC of the trading date, in seconds: the same convention as Bar.time
+  date: string;
+  sma20: number | null;
+  sma50: number | null;
+  sma200: number | null;
+  ema12: number | null;
+  ema26: number | null;
+  rsi14: number | null;
+  macd: number | null;
+  macdSignal: number | null;
+  macdHistogram: number | null;
+  bbUpper: number | null;
+  bbMiddle: number | null;
+  bbLower: number | null;
+  atr14: number | null;
+  relVolume20: number | null;
+};
+
+export type IndicatorSeries = {
+  symbol: string;
+  asOf: string | null;
+  notice: string | null;
+  points: IndicatorPoint[];
+};
+
+export type Signal = {
+  code: string;
+  date: string;
+  direction: "BULLISH" | "BEARISH" | "NEUTRAL";
+  title: string;
+  explanation: string;
+};
+
+export type SignalData = {
+  symbol: string;
+  asOf: string | null;
+  notice: string | null;
+  latest: IndicatorPoint | null;
+  signals: Signal[];
+  disclaimer: string;
+};

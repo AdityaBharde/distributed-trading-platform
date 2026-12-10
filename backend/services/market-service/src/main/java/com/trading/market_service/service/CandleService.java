@@ -8,6 +8,7 @@ import com.trading.market_service.candle.MarketTime;
 import com.trading.market_service.candle.PriceAdjuster;
 import com.trading.market_service.candle.Timeframe;
 import com.trading.market_service.dto.CandleResponse;
+import com.trading.market_service.dto.DailyHistory;
 import com.trading.market_service.dto.SummaryResponse;
 import com.trading.market_service.exception.BadRequestException;
 import com.trading.market_service.exception.InstrumentNotFoundException;
@@ -79,6 +80,23 @@ public class CandleService {
                 extreme(year, Candle::high, BigDecimal::max), extreme(year, Candle::low, BigDecimal::min),
                 extreme(daily, Candle::high, BigDecimal::max), extreme(daily, Candle::low, BigDecimal::min),
                 date(daily.get(0)));
+    }
+
+    /** Internal API: every stock with daily history. */
+    public List<InstrumentRef> instrumentsWithHistory() {
+        return instruments.withDailyHistory();
+    }
+
+    /** Internal API: whole adjusted daily history per stock, in the order the ids were given. */
+    public List<DailyHistory> dailyHistories(List<Long> ids) {
+        LocalDate today = LocalDate.now(MarketTime.IST);
+        return instruments.refsByIds(ids).stream().map(ref -> {
+            List<Candle> bars = PriceAdjuster.adjust(candles.daily(ref.id(), LocalDate.of(1990, 1, 1), today),
+                    actions.forInstrument(ref.id()));
+            return new DailyHistory(ref.id(), ref.symbol(), bars.stream()
+                    .map(c -> new DailyHistory.Day(date(c), c.open(), c.high(), c.low(), c.close(), c.volume()))
+                    .toList());
+        }).toList();
     }
 
     private InstrumentRef find(String symbol) {

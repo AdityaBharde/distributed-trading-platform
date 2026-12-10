@@ -90,6 +90,25 @@ public class InstrumentQueries {
                 .list();
     }
 
+    /** Stocks that have daily candles (internal API work list), lowest id first. */
+    public List<InstrumentRef> withDailyHistory() {
+        return jdbc.sql("""
+                        SELECT id, symbol, isin FROM instruments
+                        WHERE id IN (SELECT DISTINCT instrument_id FROM candles_1d)
+                        ORDER BY id
+                        """)
+                .query(InstrumentRef.class)
+                .list();
+    }
+
+    /** The given ids that exist, lowest id first. */
+    public List<InstrumentRef> refsByIds(List<Long> ids) {
+        return jdbc.sql("SELECT id, symbol, isin FROM instruments WHERE id IN (:ids) ORDER BY id")
+                .param("ids", ids)
+                .query(InstrumentRef.class)
+                .list();
+    }
+
     /** The user's % and _ must match themselves, not act as LIKE wildcards. */
     private static String escapeLike(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

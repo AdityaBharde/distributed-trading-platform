@@ -2,6 +2,7 @@ package com.trading.market_service.controller;
 
 import com.trading.market_service.candle.CorporateAction;
 import com.trading.market_service.candle.CorporateActionRepository;
+import com.trading.market_service.event.CandleEventPublisher;
 import com.trading.market_service.exception.BadRequestException;
 import com.trading.market_service.exception.InstrumentNotFoundException;
 import com.trading.market_service.instrument.InstrumentQueries;
@@ -40,10 +41,13 @@ public class CorporateActionController {
 
     private final CorporateActionRepository actions;
     private final InstrumentQueries instruments;
+    private final CandleEventPublisher events;
 
-    public CorporateActionController(CorporateActionRepository actions, InstrumentQueries instruments) {
+    public CorporateActionController(CorporateActionRepository actions, InstrumentQueries instruments,
+                                     CandleEventPublisher events) {
         this.actions = actions;
         this.instruments = instruments;
+        this.events = events;
     }
 
     @PostMapping
@@ -52,8 +56,10 @@ public class CorporateActionController {
         if (request.sharesBefore() == request.sharesAfter()) {
             throw new BadRequestException("sharesBefore and sharesAfter must differ");
         }
-        return actions.add(find(request.symbol()).id(), request.exDate(), request.type(),
+        CorporateAction added = actions.add(find(request.symbol()).id(), request.exDate(), request.type(),
                 request.sharesBefore(), request.sharesAfter());
+        events.adjustmentsChanged(request.exDate());   // past prices of this stock just changed
+        return added;
     }
 
     @GetMapping
@@ -63,7 +69,11 @@ public class CorporateActionController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable long id) {
-        return actions.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+        if (!actions.delete(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        events.adjustmentsChanged(null);   // the ex-date is gone with the row; listeners recalculate anyway
+        return ResponseEntity.noContent().build();
     }
 
     private InstrumentRef find(String symbol) {

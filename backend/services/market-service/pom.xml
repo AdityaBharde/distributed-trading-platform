@@ -83,6 +83,12 @@
 			<version>1.14.1</version>
 		</dependency>
 
+		<!-- Step 2: tells other services (analytics) that daily candles changed -->
+		<dependency>
+			<groupId>org.springframework.kafka</groupId>
+			<artifactId>spring-kafka</artifactId>
+		</dependency>
+
 		<!-- F2: tests run against a real Postgres in Docker -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -6,6 +6,7 @@ import {
   createChart,
   HistogramSeries,
   LineSeries,
+  LineStyle,
   type IChartApi,
   type ISeriesApi,
   type UTCTimestamp,
@@ -15,11 +16,23 @@ import type { Bar, Timeframe } from "@/lib/market";
 
 export type ChartType = "candles" | "line" | "area";
 
+/** An extra line, e.g. a moving average. pane 0 shares the price scale; pane 1 is a separate panel below (RSI). */
+export type ChartLine = {
+  id: string;
+  color: string;
+  points: { time: number; value: number }[];
+  pane?: 0 | 1;
+  dashed?: boolean;
+  guides?: number[]; // horizontal reference levels, e.g. RSI 30 and 70
+};
+
+const NO_LINES: ChartLine[] = [];
+
 const UP = "#16a34a";
 const DOWN = "#dc2626";
 const LINE = "#2563eb";
 
-type Props = { bars: Bar[]; timeframe: Timeframe; type: ChartType };
+type Props = { bars: Bar[]; timeframe: Timeframe; type: ChartType; lines?: ChartLine[] };
 
 type Series = { price: ISeriesApi<"Candlestick" | "Line" | "Area">; volume: ISeriesApi<"Histogram"> };
 
@@ -38,7 +51,7 @@ function volumePoint(bar: Bar) {
   };
 }
 
-export function PriceChart({ bars, timeframe, type }: Props) {
+export function PriceChart({ bars, timeframe, type, lines = NO_LINES }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<Series | null>(null);
@@ -90,6 +103,38 @@ export function PriceChart({ bars, timeframe, type }: Props) {
       fitted.current = timeframe;
     }
   }, [bars, timeframe, type]);
+
+  // Indicator lines live on the same chart. When they change, remove the old ones and add the new ones.
+  // Declared after the effects above, so on a chart-type change the chart is rebuilt first, then lines are added.
+  useEffect(() => {
+    const current = chart.current;
+    if (!current) return;
+    const added = lines.map((line) => {
+      const series = current.addSeries(
+        LineSeries,
+        {
+          color: line.color,
+          lineWidth: 1,
+          lineStyle: line.dashed ? LineStyle.Dashed : LineStyle.Solid,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: false,
+        },
+        line.pane ?? 0,
+      );
+      series.setData(line.points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
+      for (const price of line.guides ?? []) {
+        series.createPriceLine({ price, color: "#9ca3af", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "" });
+      }
+      return series;
+    });
+    if (current.panes().length > 1) current.panes()[1].setHeight(110);
+    return () => {
+      if (chart.current !== current) return; // the whole chart was already removed (type change or unmount)
+      for (const series of added) current.removeSeries(series);
+      while (current.panes().length > 1) current.removePane(current.panes().length - 1);
+    };
+  }, [lines, type]);
 
   return <div ref={container} className="h-[420px] w-full" role="img" aria-label={`Price chart, ${timeframe}`} />;
 }

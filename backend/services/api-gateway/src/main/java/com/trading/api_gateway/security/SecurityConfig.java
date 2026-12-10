@@ -46,6 +46,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsSource))
                 .authorizeExchange(ex -> ex
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()   // CORS preflight carries no token
+                        // Service-to-service endpoints are never exposed to the internet, whoever asks
+                        .pathMatchers("/*/internal/**", "/internal/**").denyAll()
                         .pathMatchers("/admin/**", "/market/admin/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
                         .pathMatchers("/actuator/health/**", "/actuator/info", "/health", "/*/health").permitAll()

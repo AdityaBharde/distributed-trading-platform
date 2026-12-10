@@ -6,6 +6,7 @@ import com.trading.market_service.candle.CandleRepository.DailyRow;
 import com.trading.market_service.exception.ImportFailedException;
 import com.trading.market_service.exception.ImportInProgressException;
 import com.trading.market_service.candle.MarketTime;
+import com.trading.market_service.event.CandleEventPublisher;
 import com.trading.market_service.instrument.InstrumentQueries;
 import com.trading.market_service.instrument.InstrumentRef;
 import org.slf4j.Logger;
@@ -50,11 +51,13 @@ public class BhavcopyImportService {
     private final InstrumentQueries instruments;
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
+    private final CandleEventPublisher events;
     private final long delayMillis;
     private final AtomicBoolean running = new AtomicBoolean();
 
     public BhavcopyImportService(BhavcopyClient client, BhavcopyParser parser, CandleRepository candles,
                                  InstrumentQueries instruments, JdbcClient jdbc, TransactionTemplate transaction,
+                                 CandleEventPublisher events,
                                  @Value("${market.history.delay-ms}") long delayMillis) {
         this.client = client;
         this.parser = parser;
@@ -62,6 +65,7 @@ public class BhavcopyImportService {
         this.instruments = instruments;
         this.jdbc = jdbc;
         this.transaction = transaction;
+        this.events = events;
         this.delayMillis = delayMillis;
     }
 
@@ -147,6 +151,8 @@ public class BhavcopyImportService {
             candles.upsertDaily(matched);
             record(date, "LOADED", matched.size());
         });
+        // After the commit, never inside it: listeners must be able to read what the event announces
+        events.dayLoaded(date, matched.size());
         return matched.size();
     }
 
